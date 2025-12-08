@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIMS - Inventory System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+</head>
+<body>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="brand">
+            <i class="fas fa-boxes"></i> SIMS Secure
+        </div>
+        <div class="nav-links">
+            {% if current_user.is_authenticated %}
+                {% if current_user.is_admin %}
+                    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+                    <a href="{{ url_for('admin.manage_staff') }}">Staff</a>
+                    <a href="{{ url_for('admin.add_product') }}">Add Product</a>
+                {% else %}
+                    <a href="{{ url_for('staff.view_inventory') }}">Inventory</a>
+                {% endif %}
+                
+                <span style="margin-left:15px; opacity:0.7;">
+                    <i class="fas fa-user"></i> {{ current_user.name }}
+                </span>
+                <a href="{{ url_for('auth.logout') }}" style="background:#c0392b;">Logout</a>
+            {% else %}
+                <a href="{{ url_for('auth.login') }}">Login</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <div class="container">
+        
+        <!-- Flash Messages (Feedback) -->
+        <!-- Added id="flash-messages" to help JS find it -->
+        <div id="flash-messages">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        <!-- Child templates inject content here -->
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Simple Footer -->
+    <footer style="text-align: center; padding: 20px; color: #777; font-size: 0.9rem;">
+        &copy; 2024 Secure Inventory Management System
+    </footer>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const alerts = document.querySelectorAll('.alert');
+
+            alerts.forEach(function(alert) {
+                setTimeout(function() {
+                    alert.style.transition = "opacity 0.5s ease";
+                    alert.style.opacity = "0";
+                    setTimeout(function() {
+                        alert.remove();
+                    }, 500); 
+                }, 1000); 
+            });
+        });
+    </script>
+
+</body>
+</html>

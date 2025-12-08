@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="form-box">
+    <h2 style="text-align: center; color: var(--primary-color);">
+        <i class="fas fa-lock"></i> Secure Login
+    </h2>
+    <p style="text-align: center; color: #666;">Enter your credentials to access SIMS</p>
+    
+    <form action="{{ url_for('auth.login') }}" method="POST">
+        
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label for="staff_id">Staff ID / Admin ID</label>
+        <input type="text" name="staff_id" placeholder="Enter ID" required autofocus>
+
+        <label for="password">Password</label>
+        <input type="password" name="password" placeholder="Enter Password" required>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+            Login <i class="fas fa-sign-in-alt"></i>
+        </button>
+    </form>
+</div>
+{% endblock %}

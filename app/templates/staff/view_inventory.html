@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2 style="color: var(--primary-color);">Inventory Overview</h2>
+<p>View current stock levels and record incoming/outgoing items.</p>
+
+<!-- Search/Filter Bar -->
+<div style="margin-bottom: 20px;">
+    <input type="text" id="searchInput" onkeyup="filterTable()" placeholder="Search for products..." style="padding: 10px; width: 100%; max-width: 400px; border: 1px solid #ccc; border-radius: 4px;">
+</div>
+
+<!-- Inventory Table -->
+<div class="card" style="padding: 0; overflow: hidden;">
+    <table id="inventoryTable">
+        <thead>
+            <tr>
+                <th>Product Name</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Current Stock</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in products %}
+            <tr>
+                <td>
+                    <b>{{ product.name }}</b>
+                    {% if product.description %}
+                    <br><small style="color:#777;">{{ product.description }}</small>
+                    {% endif %}
+                </td>
+                <td><span style="background:#eee; padding:2px 8px; border-radius:10px; font-size:0.85em;">{{ product.category }}</span></td>
+                <td>${{ product.price }}</td>
+                
+                <!-- Highlight Low Stock -->
+                <td style="font-size: 1.1em; font-weight: bold; color: {% if product.stock < 10 %}var(--danger-color){% else %}var(--success-color){% endif %};">
+                    {{ product.stock }}
+                    {% if product.stock < 10 %}<span style="font-size:0.6em;">(LOW)</span>{% endif %}
+                </td>
+                
+                <td>
+                    <button class="btn btn-primary btn-sm" 
+                            onclick="openStockModal('{{ product.id }}', '{{ product.name }}', '{{ product.stock }}')">
+                        <i class="fas fa-dolly"></i> Adjust Stock
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- STOCK UPDATE MODAL -->
+<div id="stockModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000;">
+    <div class="form-box" style="margin-top: 100px; position:relative; border-top: 5px solid var(--accent-color);">
+        <span onclick="closeStockModal()" style="position:absolute; right:20px; top:10px; cursor:pointer; font-size:24px;">&times;</span>
+        
+        <h3 style="color: var(--primary-color);"><i class="fas fa-boxes"></i> Update Stock</h3>
+        <p>Product: <b id="modalProductName"></b></p>
+        <p>Current Level: <span id="modalCurrentStock"></span></p>
+        
+        <form action="{{ url_for('staff.update_stock') }}" method="POST">
+            
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <!-- Hidden ID to identify product -->
+            <input type="hidden" name="product_id" id="modalProductId">
+            
+            <label>Operation</label>
+            <select name="operation" required style="font-weight:bold;">
+                <option value="add" style="color:green;">&#43; Restock (Add)</option>
+                <option value="subtract" style="color:red;">&#8722; Sale/Usage (Subtract)</option>
+            </select>
+
+            <label>Quantity</label>
+            <input type="number" name="quantity" min="1" placeholder="Enter amount" required>
+
+            <button type="submit" class="btn btn-success" style="width:100%; margin-top:15px;">
+                Confirm Update
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- JavaScript -->
+<script>
+    // --- Modal Logic ---
+    function openStockModal(id, name, currentStock) {
+        document.getElementById('modalProductId').value = id;
+        document.getElementById('modalProductName').innerText = name;
+        document.getElementById('modalCurrentStock').innerText = currentStock;
+        
+        document.getElementById('stockModal').style.display = 'block';
+    }
+
+    function closeStockModal() {
+        document.getElementById('stockModal').style.display = 'none';
+    }
+
+    // Close modal if clicking outside
+    window.onclick = function(event) {
+        var modal = document.getElementById('stockModal');
+        if (event.target == modal) {
+            modal.style.display = "none";
+        }
+    }
+
+    // --- Simple Table Search Logic ---
+    function filterTable() {
+        var input, filter, table, tr, td, i, txtValue;
+        input = document.getElementById("searchInput");
+        filter = input.value.toUpperCase();
+        table = document.getElementById("inventoryTable");
+        tr = table.getElementsByTagName("tr");
+
+        for (i = 1; i < tr.length; i++) { // Start at 1 to skip header
+            td = tr[i].getElementsByTagName("td")[0]; // Column 0 is Name
+            if (td) {
+                txtValue = td.textContent || td.innerText;
+                if (txtValue.toUpperCase().indexOf(filter) > -1) {
+                    tr[i].style.display = "";
+                } else {
+                    tr[i].style.display = "none";
+                }
+            }       
+        }
+    }
+</script>
+{% endblock %}

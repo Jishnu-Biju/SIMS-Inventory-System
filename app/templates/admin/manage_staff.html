@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block content %}
+<a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm" style="background:#7f8c8d; color:white; text-decoration:none;">
+    <i class="fas fa-arrow-left"></i> Back to Dashboard
+</a>
+<h2 style="color: var(--primary-color);">Manage Staff Access</h2>
+
+<div style="display: flex; flex-wrap: wrap; gap: 30px;">
+    
+    <!-- 1. Create Staff Form (Left Side) -->
+    <div style="flex: 1; min-width: 300px;">
+        <div class="card" style="text-align: left; border-top: 4px solid var(--accent-color);">
+            <h3>Register New Staff</h3>
+            <p style="font-size:0.9em; color:#666;">Create credentials for inventory staff.</p>
+            
+            <form action="{{ url_for('admin.manage_staff') }}" method="POST">
+                
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                
+                <label>Full Name</label>
+                <input type="text" name="name" placeholder="Name" required>
+
+                <label>Staff ID (Unique)</label>
+                <input type="text" name="staff_id" placeholder="Unique ID" required>
+
+                <label>Email</label>
+                <input type="email" name="email" placeholder="Email" required>
+
+                <label>Password</label>
+                <input type="password" name="password" placeholder="Password" required>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top:10px;">
+                    <i class="fas fa-user-plus"></i> Create Account
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Existing Staff List (Right Side) -->
+    <div style="flex: 1.5; min-width: 300px;">
+        <div class="card" style="text-align: left; padding:0; overflow:hidden;">
+            <h3 style="padding:15px; margin:0; background:#f8f9fa; border-bottom:1px solid #ddd;">Existing Staff</h3>
+            {% if staff_list %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Staff ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for staff in staff_list %}
+                    <tr>
+                        <td><b>{{ staff.staff_id }}</b></td>
+                        <td>{{ staff.name }}</td>
+                        <td>{{ staff.email }}</td>
+                        <td>
+                            <span style="background:{% if staff.role == 'admin' %}#fab1a0{% else %}#dff9fb{% endif %}; 
+                                         color:#2d3436; padding:3px 8px; border-radius:10px; font-size:0.8em;">
+                                {{ staff.role|upper }}
+                            </span>
+                        </td>
+                        <td>
+                            <!-- Only show actions if it's NOT the current logged in user -->
+                            {% if staff.id != current_user.id %}
+                                <!-- Edit Button -->
+                                <button class="btn btn-primary btn-sm" 
+                                    onclick="openStaffModal('{{ staff.id }}', '{{ staff.name }}', '{{ staff.email }}')">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+
+                                <!-- Delete Form -->
+                                <form action="{{ url_for('admin.delete_staff', id=staff.id) }}" method="POST" style="display:inline;">
+                                    
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    
+                                    <button type="submit" class="btn btn-danger btn-sm" 
+                                            onclick="return confirm('Are you sure you want to remove {{ staff.name }}? This cannot be undone.');">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            {% else %}
+                                <small style="color:#999;">(You)</small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+                <div style="padding:20px;">No staff members found.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- EDIT STAFF MODAL -->
+<div id="staffModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000;">
+    <div class="form-box" style="margin-top: 100px; position:relative; max-width:400px;">
+        <span onclick="closeStaffModal()" style="position:absolute; right:20px; top:10px; cursor:pointer; font-size:24px;">&times;</span>
+        
+        <h3>Edit Staff Details</h3>
+        <form id="editStaffForm" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label>Name</label>
+            <input type="text" name="name" id="modalName" required>
+
+            <label>Email</label>
+            <input type="email" name="email" id="modalEmail" required>
+
+            <label style="color:var(--danger-color);">Reset Password (Optional)</label>
+            <input type="password" name="password" placeholder="Leave empty to keep current password">
+            
+            <button type="submit" class="btn btn-success" style="width:100%; margin-top:15px;">
+                Save Changes
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- JavaScript for Modal -->
+<script>
+    function openStaffModal(id, name, email) {
+        // Set form action dynamically to the correct ID
+        document.getElementById('editStaffForm').action = "/admin/update-staff/" + id;
+        
+        // Populate inputs with current data
+        document.getElementById('modalName').value = name;
+        document.getElementById('modalEmail').value = email;
+        
+        // Show the modal
+        document.getElementById('staffModal').style.display = 'block';
+    }
+
+    function closeStaffModal() {
+        document.getElementById('staffModal').style.display = 'none';
+    }
+
+    // Close if clicking outside
+    window.onclick = function(event) {
+        var modal = document.getElementById('staffModal');
+        if (event.target == modal) {
+            modal.style.display = "none";
+        }
+    }
+</script>
+
+{% endblock %}
